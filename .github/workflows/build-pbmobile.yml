@@ -1,0 +1,45 @@
+name: Build PBMobile (Pake, Windows)
+
+# Cara pakai:
+# 1. Buat repo GitHub baru (boleh private), unggah folder ini apa adanya
+#    (file ini harus tetap di .github/workflows/build-pbmobile.yml).
+# 2. Buka tab Actions di repo -> "Build PBMobile (Pake, Windows)" -> Run workflow.
+# 3. Tunggu selesai (sekitar 10-20 menit), lalu unduh artifact
+#    "PBMobile-windows" di bagian bawah halaman run. Isinya installer .exe/.msi.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Rust (MSVC)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable-x86_64-pc-windows-msvc
+
+      - name: Install Pake CLI
+        run: npm install -g pake-cli
+
+      - name: Build PBMobile desktop app
+        shell: pwsh
+        run: |
+          pake https://pbmobile.ch/ --name PBMobile --width 1280 --height 800 --maximize --wasm
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Get-ChildItem -Recurse -Include *.exe, *.msi |
+            Where-Object { $_.FullName -notmatch 'node_modules' } |
+            ForEach-Object { Copy-Item $_.FullName dist/ }
+          Get-ChildItem dist
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: PBMobile-windows
+          path: dist/
+          if-no-files-found: error

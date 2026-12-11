@@ -1,0 +1,5 @@
+*.deb
+*.exe
+*.msi
+dist/
+node_modules/
